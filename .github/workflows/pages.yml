@@ -1,0 +1,76 @@
+# Baut die Prototypen als Web-Apps und stellt sie auf GitHub Pages.
+# Forum Aleae: https://joergborck.github.io/chronica-barbarici/forum-aleae/
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.8
+
+      - name: Tests Forum Aleae
+        working-directory: Prototypen/P1-ForumAleae/app
+        run: flutter test
+
+      - name: Build Forum Aleae
+        working-directory: Prototypen/P1-ForumAleae/app
+        run: flutter build web --release --base-href /chronica-barbarici/forum-aleae/
+
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p site/forum-aleae
+          cp -r Prototypen/P1-ForumAleae/app/build/web/. site/forum-aleae/
+          cat > site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="de">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Chronica Barbarici – Prototypen</title>
+            <style>
+              body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #3e2723; background: #fff8f0; }
+              a { color: #6d4c41; }
+            </style>
+          </head>
+          <body>
+            <h1>Chronica Barbarici – Prototypen</h1>
+            <ul>
+              <li><a href="forum-aleae/">Forum Aleae</a> – die Würfelmechanik als kleines Spiel (1–4 Spieler, auch gegen Bots)</li>
+            </ul>
+            <p><a href="https://github.com/JoergBorck/chronica-barbarici">Projekt auf GitHub</a></p>
+          </body>
+          </html>
+          HTML
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
