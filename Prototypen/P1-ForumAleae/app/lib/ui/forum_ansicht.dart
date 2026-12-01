@@ -82,16 +82,26 @@ class ForumAnsicht extends StatelessWidget {
     final farben = spiel.farbenVon(s);
     final solo = spiel.eigenePlaetze(spiel.amZug).contains(s);
     final q = AusStatio(s);
-    // Hintergrund aus Sicht des Spielers am Zug: die Farben, die er hier nehmen darf
-    // (bei mehreren als Verlauf in der Reihenfolge Rot – Weiß – Grün – Gelb).
-    const reihenfolge = [Farbe.rot, Farbe.weiss, Farbe.gruen, Farbe.gelb];
+    // Hintergrund aus Sicht des Spielers am Zug: die Farben, die er hier nehmen darf.
+    // Bei zwei Farben ein Verlauf, der mit den Nachbarstationes einen Ring bildet: Die Farbe,
+    // die diese Statio mit der nächsten im Uhrzeigersinn teilt, liegt auf der Seite zu ihr.
+    final naechste = spiel.farbenVon((s + 1) % spiel.stationes);
+    final geordnet = [
+      ...farben.where((f) => !naechste.contains(f)),
+      ...farben.where(naechste.contains),
+    ];
     final toene = [
-      for (final f in reihenfolge)
-        if (farben.contains(f))
-          Color.alphaBlend(farbeVon(f).withValues(alpha: 0.5), Colors.white),
+      for (final f in geordnet) Color.alphaBlend(farbeVon(f).withValues(alpha: 0.5), Colors.white),
     ];
     if (toene.isEmpty) toene.add(Colors.grey.shade200);
     if (toene.length == 1) toene.add(toene.first);
+    // Richtung zur nächsten Statio im Uhrzeigersinn (unten → links → oben → rechts).
+    final (von, bis) = switch (s) {
+      0 => (Alignment.centerRight, Alignment.centerLeft),
+      1 => (Alignment.bottomCenter, Alignment.topCenter),
+      2 => (Alignment.centerLeft, Alignment.centerRight),
+      _ => (Alignment.topCenter, Alignment.bottomCenter),
+    };
     final zeigeWuerfel = !gesperrt || spiel.schalter.rostraWuerfelSichtbar;
     final anzahl = gesperrt && spiel.schalter.rostraAnzahlSichtbar
         ? ' (${spiel.statio[s].length} Würfel)'
@@ -102,7 +112,7 @@ class ForumAnsicht extends StatelessWidget {
       margin: const EdgeInsets.all(4),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [
+        gradient: LinearGradient(begin: von, end: bis, colors: [
           for (final t in toene)
             gesperrt ? Color.alphaBlend(Colors.black.withValues(alpha: 0.3), t) : t,
         ]),
