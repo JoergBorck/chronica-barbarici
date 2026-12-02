@@ -7,6 +7,48 @@ import 'dart:math';
 import 'einstellungen.dart';
 import 'model.dart';
 
+/// Anordnung des Forums je Spielerzahl (Autor, 02.12.). Legt fest, wie viele Stationes es gibt,
+/// welcher Spieler welche besitzt und wo die zugehörigen Basen auf dem Plan liegen.
+/// Sitzplätze zählen im Uhrzeigersinn; links von Platz s liegt Platz s+1.
+enum Anordnung {
+  /// Kreuz: unten, links, oben, rechts (Solo und 4 Spieler).
+  vier('Kreuz', [0, 1, 2, 3]),
+
+  /// Gedrehtes Kreuz: A unten (Plätze 1+2), B oben (3+4) (E-132).
+  zwei('2 Spieler', [0, 0, 2, 2]),
+
+  /// Liegendes Sechseck: je 2 Stationes, A unten, B oben links, C oben rechts.
+  dreiSechs('3 Spieler', [0, 0, 2, 2, 4, 4]),
+
+  /// Fünfeck: unten, links, zwei oben, rechts.
+  fuenf('5 Spieler', [0, 1, 2, 3, 4]),
+
+  /// Stehendes Sechseck: unten, zwei links, oben, zwei rechts.
+  sechs('6 Spieler', [0, 1, 2, 3, 4, 5]);
+
+  const Anordnung(this.name_, this.besitzer);
+  final String name_;
+
+  /// Spieler je Platz (Nummer = erster Platz des Spielers).
+  final List<int> besitzer;
+
+  int get stationes => besitzer.length;
+
+  /// Erste Plätze der Spieler in Sitzreihenfolge.
+  List<int> get spieler => [
+        for (var i = 0; i < besitzer.length; i++)
+          if (besitzer[i] == i) i,
+      ];
+
+  static Anordnung fuerSpieler(int n) => switch (n) {
+        2 => zwei,
+        3 => dreiSechs,
+        5 => fuenf,
+        6 => sechs,
+        _ => vier,
+      };
+}
+
 /// Ergebnis der Geometrieprüfung für einen Zug von A nach B.
 class Linie {
   const Linie(this.weite, this.diagonal, this.zwischen);
@@ -16,10 +58,12 @@ class Linie {
 }
 
 class Plan {
-  Plan(this.felder, {this.basen = 4});
+  Plan(this.felder, {this.anordnung = Anordnung.vier});
+
+  final Anordnung anordnung;
 
   /// Anzahl der Basen = Anzahl der Stationes (4, 5 oder 6).
-  final int basen;
+  int get basen => anordnung.stationes;
 
   static const int n = 12;
 
@@ -45,21 +89,37 @@ class Plan {
 
   static List<Pos> basisFelder(int b) => [for (final p in basis0) dreh(p, b)];
 
-  static const List<Pos> _obenMitte = [Pos(0, 5), Pos(0, 6), Pos(1, 5)];
-  static const List<Pos> _untenMitte = [Pos(11, 6), Pos(11, 5), Pos(10, 6)];
+  /// Farbbasen (Autor, 01.12.): 4 Felder in einer Reihe, je eines pro Farbe.
+  /// Unten E12–H12 (Rot links, Grün rechts aus Sicht des Spielers unten),
+  /// oben E1–H1 um 180° gedreht.
+  static const List<Pos> _untenReihe = [Pos(11, 4), Pos(11, 5), Pos(11, 6), Pos(11, 7)];
+  static const List<Pos> _obenReihe = [Pos(0, 4), Pos(0, 5), Pos(0, 6), Pos(0, 7)];
+  static const List<Farbe> _reihenFarben = [Farbe.rot, Farbe.weiss, Farbe.gelb, Farbe.gruen];
 
-  /// Basen im Uhrzeigersinn ab unten links. 4: Ecken; 5: dazu Mitte oben; 6: dazu Mitte unten.
-  static List<Pos> basisFelderFuer(int n, int b) {
-    final ecken = [for (var k = 0; k < 4; k++) basisFelder(k)];
-    final reihe = switch (n) {
-      5 => [ecken[0], ecken[1], _obenMitte, ecken[2], ecken[3]],
-      6 => [ecken[0], ecken[1], _obenMitte, ecken[2], ecken[3], _untenMitte],
-      _ => ecken,
+  /// Farbe eines Feldes einer Farbbasis, sonst null.
+  static Farbe? farbbasisFarbe(Pos p) {
+    final u = _untenReihe.indexOf(p);
+    if (u >= 0) return _reihenFarben[u];
+    final o = _obenReihe.indexOf(p);
+    if (o >= 0) return _reihenFarben[3 - o];
+    return null;
+  }
+  static const List<Pos> _linksMitte = [Pos(6, 0), Pos(5, 0), Pos(5, 1)];
+  static const List<Pos> _rechtsMitte = [Pos(5, 11), Pos(6, 11), Pos(6, 10)];
+
+  /// Basen je Platz, passend zur Lage der Stationes im Forum.
+  static List<List<Pos>> basenFuer(Anordnung a) {
+    final ul = basisFelder(0), ol = basisFelder(1), or = basisFelder(2), ur = basisFelder(3);
+    return switch (a) {
+      Anordnung.vier => [ul, ol, or, ur],
+      Anordnung.zwei => [ur, ul, ol, or],
+      Anordnung.dreiSechs => [ur, ul, _linksMitte, ol, or, _rechtsMitte],
+      Anordnung.fuenf => [_untenReihe, ul, ol, or, ur],
+      Anordnung.sechs => [_untenReihe, ul, ol, _obenReihe, or, ur],
     };
-    return reihe[b];
   }
 
-  List<Pos> basisFelderVon(int b) => basisFelderFuer(basen, b);
+  List<Pos> basisFelderVon(int b) => basenFuer(anordnung)[b];
 
   static List<Pos> startFelder(int anzahlFiguren) => [
         for (final s in start0.take(anzahlFiguren ~/ 4))
@@ -128,10 +188,11 @@ class Plan {
 
 /// Erzeugt einen zufälligen Plan über die ganze Karte. Gleicher Seed → gleicher Plan.
 class PlanGenerator {
-  static Plan erzeuge(GeneratorParameter g, int anzahlFiguren, {int basen = 4}) {
+  static Plan erzeuge(GeneratorParameter g, int anzahlFiguren,
+      {Anordnung anordnung = Anordnung.vier}) {
     final rng = Random(g.seed);
     for (var versuch = 0; versuch < 200; versuch++) {
-      final plan = _versuch(g, anzahlFiguren, rng, basen);
+      final plan = _versuch(g, anzahlFiguren, rng, anordnung);
       if (plan.allesErreichbar(anzahlFiguren)) return plan;
     }
     throw StateError('Kein Plan mit erreichbaren Basen gefunden – Parameter prüfen.');
@@ -140,11 +201,13 @@ class PlanGenerator {
   /// Länge eines Flussstücks.
   static const int flussLaenge = 4;
 
-  static Plan _versuch(GeneratorParameter g, int anzahlFiguren, Random rng, int basen) {
+  static Plan _versuch(GeneratorParameter g, int anzahlFiguren, Random rng, Anordnung anordnung) {
     final felder = List.generate(Plan.n, (_) => List<Feld?>.filled(Plan.n, null));
-    for (var b = 0; b < basen; b++) {
-      for (final p in Plan.basisFelderFuer(basen, b)) {
-        felder[p.r][p.c] = Feld(basis: b);
+    final basen = Plan.basenFuer(anordnung);
+    for (var b = 0; b < basen.length; b++) {
+      for (final p in basen[b]) {
+        final f = Plan.farbbasisFarbe(p);
+        felder[p.r][p.c] = Feld(basis: b, farben: {if (f != null) f});
       }
     }
     for (final p in Plan.startFelder(anzahlFiguren)) {
@@ -214,6 +277,6 @@ class PlanGenerator {
       }
     }
 
-    return Plan([for (final zeile in felder) [for (final f in zeile) f!]], basen: basen);
+    return Plan([for (final zeile in felder) [for (final f in zeile) f!]], anordnung: anordnung);
   }
 }

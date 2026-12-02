@@ -42,12 +42,11 @@ class _SpielSeiteState extends State<SpielSeite> {
   int spielSeed = 1;
   late Spiel spiel;
 
-  /// Solo oder Mehrspieler. Je Sitzplatz: null = leer, -1 = Mensch, >= 0 = Bot-Profil.
-  bool solo = true;
-  List<int?> sitze = [-1, 0, 1, 2];
+  /// 1 = Solo, 2–6 Spieler (Anordnung des Forums je Spielerzahl).
+  int spielerzahl = 1;
 
-  /// 2 Spieler mit je 2 Stationes (E-132): A = Plätze 1+2, B = Plätze 3+4.
-  bool zweiSpieler = false;
+  /// Je Spieler (A, B, …): −1 = Mensch, ≥ 0 = Bot-Profil.
+  List<int> spielerTyp = [-1, 0, 1, 2, 0, 1];
 
   /// E-131: Spieler wählt die Statio, auf die die Rostra versetzt wird.
   bool rostraNot = false;
@@ -56,18 +55,29 @@ class _SpielSeiteState extends State<SpielSeite> {
   final Random botRng = Random();
   bool botLaeuft = false;
 
-  bool get botAmZug => !solo && (sitze[spiel.amZug] ?? -1) >= 0;
-  String sitzName(int s) {
-    final x = sitze[s];
-    if (zweiSpieler && !solo) {
-      final wer = s < 2 ? 'A' : 'B';
-      if (x == null) return wer;
-      return x < 0 ? '$wer Mensch' : '$wer Bot ${x < profile.length ? profile[x].name : ''}';
-    }
-    if (x == null) return 'leer';
-    if (x < 0) return 'Mensch';
-    return x < profile.length ? 'Bot ${profile[x].name}' : 'Bot';
+  bool get solo => spielerzahl == 1;
+  Anordnung get anordnung => solo ? Anordnung.vier : Anordnung.fuerSpieler(spielerzahl);
+
+  /// Spieler (0 = A, 1 = B, …) an Sitzplatz [sitz] im laufenden Spiel.
+  int spielerNr(int sitz) {
+    final a = spiel.plan.anordnung;
+    return a.spieler.indexOf(a.besitzer[sitz]);
   }
+
+  /// −1 = Mensch, ≥ 0 = Bot-Profil.
+  int typAm(int sitz) => spiel.solo ? -1 : spielerTyp[spielerNr(sitz)];
+
+  bool get botAmZug => typAm(spiel.amZug) >= 0;
+
+  String sitzName(int s) {
+    if (spiel.solo) return 'Solo';
+    final wer = String.fromCharCode(65 + spielerNr(s));
+    final x = typAm(s);
+    return x < 0 ? '$wer Mensch' : '$wer Bot ${x < profile.length ? profile[x].name : ''}';
+  }
+
+  String get spielerText =>
+      [for (final p in spiel.plan.anordnung.spieler) sitzName(p)].join(' · ');
 
   int? figur;
   Pos? ziel;
@@ -85,11 +95,10 @@ class _SpielSeiteState extends State<SpielSeite> {
 
   void _neu() {
     spiel = Spiel(
-      plan: PlanGenerator.erzeuge(gen, schalter.anzahlFiguren),
+      plan: PlanGenerator.erzeuge(gen, schalter.anzahlFiguren, anordnung: anordnung),
       schalter: schalter,
       spielSeed: spielSeed,
-      plaetze: solo || zweiSpieler ? null : [for (final x in sitze) x != null],
-      besitzer: !solo && zweiSpieler ? const [0, 0, 2, 2] : null,
+      besitzer: solo ? null : anordnung.besitzer,
     );
     _auswahlLoeschen();
     WidgetsBinding.instance.addPostFrameCallback((_) => _botsWeiter());
@@ -103,7 +112,7 @@ class _SpielSeiteState extends State<SpielSeite> {
     while (mounted && identical(sp, spiel) && !spiel.beendet && botAmZug) {
       await Future<void>.delayed(Duration(milliseconds: botPauseMs));
       if (!mounted || !identical(sp, spiel) || !botAmZug) break;
-      final x = sitze[spiel.amZug]!;
+      final x = typAm(spiel.amZug);
       setState(() => Bot.spiele(spiel, profile[x.clamp(0, profile.length - 1)], botRng));
     }
     botLaeuft = false;
@@ -217,9 +226,9 @@ class _SpielSeiteState extends State<SpielSeite> {
     if (spiel.beendet) {
       return spiel.solo
           ? 'Alle Ziele erreicht nach ${spiel.statistik.zugzahl} Zügen.'
-          : 'Spieler ${spiel.sieger! + 1} (${sitzName(spiel.sieger!)}) gewinnt nach ${spiel.statistik.zugzahl} Zügen.';
+          : '${sitzName(spiel.sieger!)} gewinnt nach ${spiel.statistik.zugzahl} Zügen.';
     }
-    final wer = spiel.solo ? '' : 'Spieler ${spiel.amZug + 1} (${sitzName(spiel.amZug)}): ';
+    final wer = spiel.solo ? '' : '${sitzName(spiel.amZug)}: ';
     if (botAmZug) return '${wer}denkt …';
     return wer + _hinweisMensch();
   }
@@ -270,9 +279,7 @@ class _SpielSeiteState extends State<SpielSeite> {
         : <int>{};
     return Scaffold(
       appBar: AppBar(
-        title: Text(solo
-            ? 'Forum Aleae – Solo'
-            : 'Forum Aleae – ${[for (var i = 0; i < 4; i++) if (sitze[i] != null && (!zweiSpieler || i.isEven)) sitzName(i)].join(' · ')}'),
+        title: Text(spiel.solo ? 'Forum Aleae – Solo' : 'Forum Aleae – $spielerText'),
         actions: [
           TextButton.icon(
             onPressed: () => zeigeHilfe(context),
@@ -315,6 +322,10 @@ class _SpielSeiteState extends State<SpielSeite> {
                     zielfelder: zielfelder,
                     onFeld: _onFeld,
                     beweglich: beweglich,
+                    menschBasen: spiel.solo ? const {} : {
+                      for (var b = 0; b < spiel.stationes; b++)
+                        if (typAm(b) < 0) b,
+                    },
                   ),
                   const SizedBox(height: 8),
                   _legende(),
@@ -322,7 +333,11 @@ class _SpielSeiteState extends State<SpielSeite> {
               ),
               const SizedBox(width: 20),
               SizedBox(
-                width: 500,
+                // Sechseck (3 Spieler) und Fünfeck sind vier Stationes breit.
+                width: switch (spiel.plan.anordnung) {
+                  Anordnung.dreiSechs || Anordnung.fuenf => 660,
+                  _ => 500,
+                },
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -336,9 +351,10 @@ class _SpielSeiteState extends State<SpielSeite> {
                       rostraWahl: rostraOffen != null || rostraNot,
                       onStatio: _onStatio,
                       verfuegbar: verfuegbar,
-                      botPlaetze: solo
-                          ? const {}
-                          : {for (var i = 0; i < 4; i++) if ((sitze[i] ?? -1) >= 0) i},
+                      botPlaetze: {
+                        for (var i = 0; i < spiel.stationes; i++)
+                          if (typAm(i) >= 0) i,
+                      },
                     ),
                     const SizedBox(height: 12),
                     _zaehler(),
@@ -482,8 +498,7 @@ class _SpielSeiteState extends State<SpielSeite> {
     final text = protokoll(
       spiel,
       gen,
-      spieler: [for (var i = 0; i < 4; i++) if (sitze[i] != null && (!zweiSpieler || i.isEven)) sitzName(i)]
-          .join(' · '),
+      spieler: spielerText,
       siegerName: spiel.sieger == null ? null : sitzName(spiel.sieger!),
     );
     showDialog<void>(
@@ -514,23 +529,21 @@ class _SpielSeiteState extends State<SpielSeite> {
     );
     setState(() {
       if (pause != null) botPauseMs = pause;
-      for (var i = 0; i < 4; i++) {
-        final x = sitze[i];
-        if (x != null && x >= profile.length) sitze[i] = 0;
+      for (var i = 0; i < spielerTyp.length; i++) {
+        if (spielerTyp[i] >= profile.length) spielerTyp[i] = 0;
       }
     });
   }
 
   Future<void> _einstellungen() async {
-    final erg = await showDialog<(GeneratorParameter, Schalter, int, bool, List<int?>, bool)>(
+    final erg = await showDialog<(GeneratorParameter, Schalter, int, int, List<int>)>(
       context: context,
       builder: (c) => _EinstellungenDialog(
         gen: gen,
         schalter: schalter,
         spielSeed: spielSeed,
-        solo: solo,
-        sitze: sitze,
-        zweiSpieler: zweiSpieler,
+        spielerzahl: spielerzahl,
+        spielerTyp: spielerTyp,
         profilNamen: [for (final p in profile) p.name],
       ),
     );
@@ -539,9 +552,8 @@ class _SpielSeiteState extends State<SpielSeite> {
       gen = erg.$1;
       schalter = erg.$2;
       spielSeed = erg.$3;
-      solo = erg.$4;
-      sitze = erg.$5;
-      zweiSpieler = erg.$6;
+      spielerzahl = erg.$4;
+      spielerTyp = erg.$5;
       try {
         _neu();
       } on StateError catch (e) {
@@ -556,17 +568,15 @@ class _EinstellungenDialog extends StatefulWidget {
     required this.gen,
     required this.schalter,
     required this.spielSeed,
-    required this.solo,
-    required this.sitze,
-    required this.zweiSpieler,
+    required this.spielerzahl,
+    required this.spielerTyp,
     required this.profilNamen,
   });
   final GeneratorParameter gen;
   final Schalter schalter;
   final int spielSeed;
-  final bool solo;
-  final List<int?> sitze;
-  final bool zweiSpieler;
+  final int spielerzahl;
+  final List<int> spielerTyp;
   final List<String> profilNamen;
 
   @override
@@ -577,11 +587,17 @@ class _EinstellungenDialogState extends State<_EinstellungenDialog> {
   late GeneratorParameter g = widget.gen;
   late Schalter s = widget.schalter;
   late int spielSeed = widget.spielSeed;
-  late bool solo = widget.solo;
-  late final List<int?> sitze = [...widget.sitze];
-  late bool zweiSpieler = widget.zweiSpieler;
+  late int spielerzahl = widget.spielerzahl;
+  late final List<int> spielerTyp = [...widget.spielerTyp];
 
-  int get besetzt => zweiSpieler ? 4 : sitze.whereType<int>().length;
+  static const _spielerText = {
+    1: 'Solo',
+    2: '2 Spieler (je 2 Stationes)',
+    3: '3 Spieler (je 2 von 6 Stationes)',
+    4: '4 Spieler',
+    5: '5 Spieler',
+    6: '6 Spieler',
+  };
   final rng = Random();
 
   Widget _zahl(String label, int wert, void Function(int) setze, {int max = 60}) => Row(
@@ -656,54 +672,35 @@ class _EinstellungenDialogState extends State<_EinstellungenDialog> {
                 _seed('Spiel-Seed (Würfel)', spielSeedCtrl, (v) => spielSeed = v),
                 Text('Spieler', style: Theme.of(context).textTheme.titleMedium),
                 Row(children: [
-                  ChoiceChip(
-                    label: const Text('Solo'),
-                    selected: solo,
-                    onSelected: (_) => setState(() => solo = true),
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: const Text('Mehrspieler (wer zuerst seine Basis voll hat, gewinnt)'),
-                    selected: !solo,
-                    onSelected: (_) => setState(() => solo = false),
+                  const Text('Spielerzahl: '),
+                  DropdownButton<int>(
+                    value: spielerzahl,
+                    items: [
+                      for (final e in _spielerText.entries)
+                        DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: (v) => setState(() => spielerzahl = v!),
                   ),
                 ]),
-                if (!solo)
-                  CheckboxListTile(
-                    title: const Text('2 Spieler mit je 2 Stationes (A: Plätze 1+2, B: 3+4, E-132)'),
-                    value: zweiSpieler,
-                    onChanged: (v) => setState(() {
-                      zweiSpieler = v!;
-                      if (zweiSpieler) {
-                        sitze[0] ??= -1;
-                        sitze[2] ??= 0;
-                      }
-                    }),
-                  ),
-                if (!solo)
+                if (spielerzahl > 1) ...[
+                  const Text('Wer zuerst eine seiner Basen voll hat, gewinnt.',
+                      style: TextStyle(fontSize: 12, color: Colors.black54)),
                   Wrap(spacing: 16, children: [
-                    for (var k = 0; k < 4; k++)
-                      if (!zweiSpieler || k.isEven)
+                    for (var k = 0; k < spielerzahl; k++)
                       Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(zweiSpieler ? 'Spieler ${k == 0 ? 'A' : 'B'}: ' : 'Platz ${k + 1}: '),
-                        DropdownButton<int?>(
-                          value: sitze[k],
+                        Text('Spieler ${String.fromCharCode(65 + k)}: '),
+                        DropdownButton<int>(
+                          value: spielerTyp[k],
                           items: [
-                            if (!zweiSpieler) const DropdownMenuItem(value: null, child: Text('leer')),
                             const DropdownMenuItem(value: -1, child: Text('Mensch')),
                             for (var i = 0; i < widget.profilNamen.length; i++)
                               DropdownMenuItem(value: i, child: Text('Bot ${widget.profilNamen[i]}')),
                           ],
-                          onChanged: (v) => setState(() => sitze[k] = v),
+                          onChanged: (v) => setState(() => spielerTyp[k] = v!),
                         ),
                       ]),
                   ]),
-                if (!solo && besetzt < 2)
-                  const Text('Mindestens zwei Plätze besetzen.', style: TextStyle(color: Colors.red)),
-                if (!solo && besetzt < 4)
-                  const Text(
-                      'Achtung: Mit leeren Plätzen sortiert die Farbregel die Würfel – das Spiel kann festlaufen.',
-                      style: TextStyle(fontSize: 12, color: Colors.black54)),
+                ],
                 const Divider(),
                 Text('Schalter', style: Theme.of(context).textTheme.titleMedium),
                 SwitchListTile(
@@ -784,15 +781,7 @@ class _EinstellungenDialogState extends State<_EinstellungenDialog> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
           FilledButton(
-            onPressed: !solo && besetzt < 2
-                ? null
-                : () {
-                    if (zweiSpieler) {
-                      sitze[1] = sitze[0];
-                      sitze[3] = sitze[2];
-                    }
-                    Navigator.pop(context, (g, s, spielSeed, solo, sitze, zweiSpieler));
-                  },
+            onPressed: () => Navigator.pop(context, (g, s, spielSeed, spielerzahl, spielerTyp)),
             child: const Text('Starten'),
           ),
         ],

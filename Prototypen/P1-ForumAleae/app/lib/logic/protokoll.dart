@@ -34,7 +34,7 @@ String protokoll(Spiel spiel, GeneratorParameter g,
 | T1 | Echte Entscheidungen beim Würfelnehmen? | erreichbare Würfel je Zug (Farbregel): Ø ${f1(Statistik.mittel(st.erreichbar))}, min ${_min(st.erreichbar)}, max ${_max(st.erreichbar)} |
 | T2 | Spannung durch die Rostra? | Rostra versetzt: ${st.rostraVersetzt} |
 | T3 | Comitium-Füllstand (Anfang / Mitte / Ende) | ${c.first} / $mitte / ${c.last} · Ø ${f1(Statistik.mittel(c))}, min ${_min(c)}, max ${_max(c)} · leer in ${c.where((x) => x == 0).length} Zügen · Züge aus dem Comitium: ${st.ausComitium}, davon mit Puteal vorher: ${st.putealVorZug} · Symbol Puteal: ${st.symbolPuteal} · Beutel am Ende: ${st.beutel.last} |
-| T4 | Leere Stationes, Notregel (wie oft?) | Züge mit leerer Statio: ${st.zuegeMitLeererStatio} · je Statio 1–4: ${st.statioLeer.join(' / ')} · Notregel: ${st.notregel}${spiel.schalter.notregelRostra ? ' (dazu Rostra gerückt: ${st.notregelRostra})' : ''} · verfallen: ${st.stillstand} |
+| T4 | Leere Stationes, Notregel (wie oft?) | Züge mit leerer Statio: ${st.zuegeMitLeererStatio} · je Statio 1–${st.statioLeer.length}: ${st.statioLeer.join(' / ')} · Notregel: ${st.notregel}${spiel.schalter.notregelRostra ? ' (dazu Rostra gerückt: ${st.notregelRostra})' : ''} · verfallen: ${st.stillstand} |
 | T5 | Wartezeit | ${spiel.solo ? '– (Solo)' : ''} |
 | T6 | Gezieltes Wegnehmen – Spaß oder Ärger? | ${spiel.solo ? '– (Solo)' : ''} |
 | T7 | V, X und leere Seite | gezogen: ${seiten(st.seiteZug)} · abgeworfen: ${seiten(st.seiteAbwurf)} |

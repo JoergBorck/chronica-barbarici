@@ -64,6 +64,33 @@ void main() {
       expect(Spiel.statioFuer(Farbe.gruen, 0), 3);
       expect(Spiel.statioFuer(Farbe.gruen, 1), 0);
     });
+
+    test('3, 5, 6 Spieler (Autor 02.12.)', () {
+      Set<Farbe> von(int sitz, int statio, int n) =>
+          {for (final f in Farbe.values) if (Spiel.darfNehmen(f, sitz, statio, n)) f};
+      // 5: Gelb von beiden oberen Stationes.
+      expect(von(0, 2, 5), {Farbe.gelb});
+      expect(von(0, 3, 5), {Farbe.gelb});
+      expect(von(0, 1, 5), {Farbe.rot});
+      expect(von(0, 4, 5), {Farbe.gruen});
+      // 6: Weiß, Rot links, Gelb gegenüber, Grün rechts; die schrägen farblos.
+      expect(von(0, 3, 6), {Farbe.gelb});
+      expect(von(0, 2, 6), isEmpty);
+      expect(von(0, 4, 6), isEmpty);
+    });
+
+    test('3 Spieler: A unten sieht Rot–Weiß, Weiß–Grün, Rot links, Grün rechts, Gelb oben', () {
+      final plan = PlanGenerator.erzeuge(const GeneratorParameter(), 4, anordnung: Anordnung.dreiSechs);
+      final s = Spiel(plan: plan, besitzer: Anordnung.dreiSechs.besitzer);
+      expect(s.farbenVon(1).toSet(), {Farbe.rot, Farbe.weiss}); // unten links
+      expect(s.farbenVon(0).toSet(), {Farbe.weiss, Farbe.gruen}); // unten rechts
+      expect(s.farbenVon(2).toSet(), {Farbe.rot}); // links
+      expect(s.farbenVon(5).toSet(), {Farbe.gruen}); // rechts
+      expect(s.farbenVon(3).toSet(), {Farbe.gelb}); // oben links
+      expect(s.farbenVon(4).toSet(), {Farbe.gelb}); // oben rechts
+      expect(s.naechster(0), 2);
+      expect(plan.basen, 6);
+    });
   });
 
   group('Spiel', () {
@@ -193,7 +220,7 @@ void main() {
         partien: 20,
       );
       expect(erg.partien, 20);
-      final bericht = erg.bericht(Aufstellung.alle.first, plaetze, const GeneratorParameter(seed: 3), const Schalter(),
+      final bericht = erg.bericht(Aufstellung.alle[2], plaetze, const GeneratorParameter(seed: 3), const Schalter(),
           planWechseln: true, maxZuege: 400);
       // ignore: avoid_print
       print(bericht);
@@ -274,5 +301,18 @@ void main() {
       expect(s.mitZielmarkern, isFalse);
       expect(s.zielmarker.every((m) => m.isEmpty), isTrue);
     });
+  });
+
+  test('Farbbasen bei 5/6 Spielern: 4 Plätze, je Feld eine Farbe', () {
+    final s = Spiel(
+        plan: PlanGenerator.erzeuge(const GeneratorParameter(), 4, anordnung: Anordnung.sechs),
+        besitzer: Anordnung.sechs.besitzer);
+    expect(s.plan.basisFelderVon(0), [for (var c = 4; c < 8; c++) Pos(11, c)]);
+    expect(s.plan.basisFelderVon(3), [for (var c = 4; c < 8; c++) Pos(0, c)]);
+    expect(s.basisGroesseVon(0), 4);
+    expect(s.basisGroesseVon(1), 3);
+    expect(s.farbePasst(const Pos(11, 4), Farbe.rot), isTrue);
+    expect(s.farbePasst(const Pos(11, 4), Farbe.gruen), isFalse);
+    expect(s.farbePasst(const Pos(0, 4), Farbe.gruen), isTrue);
   });
 }

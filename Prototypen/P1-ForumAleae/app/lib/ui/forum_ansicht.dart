@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../logic/model.dart';
+import '../logic/plan.dart';
 import '../logic/spiel.dart';
 import 'farben.dart';
 
@@ -41,6 +42,18 @@ class ForumAnsicht extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const breite = 150.0;
+    switch (spiel.plan.anordnung) {
+      case Anordnung.zwei:
+        return _zweiSpielerForum(breite);
+      case Anordnung.dreiSechs:
+        return _dreiSpielerForum(breite);
+      case Anordnung.fuenf:
+        return _fuenfSpielerForum(breite);
+      case Anordnung.sechs:
+        return _sechsSpielerForum(breite);
+      case Anordnung.vier:
+        break;
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -63,6 +76,109 @@ class ForumAnsicht extends StatelessWidget {
     );
   }
 
+  /// Das Kreuz um 45° gedreht: Spieler A unten (Plätze 2 | 1), Spieler B oben (3 | 4).
+  /// Im Uhrzeigersinn: unten rechts → unten links → oben links → oben rechts.
+  /// Die Verläufe laufen schräg von der vorigen zur nächsten Statio.
+  Widget _zweiSpielerForum(double breite) {
+    const vonBis = {
+      0: (Alignment.topRight, Alignment.bottomLeft),
+      1: (Alignment.bottomRight, Alignment.topLeft),
+      2: (Alignment.bottomLeft, Alignment.topRight),
+      3: (Alignment.topLeft, Alignment.bottomRight),
+    };
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: breite * 0.6, child: _info('Beutel: ${spiel.beutel.length}')),
+          _statio(2, breite, richtung: vonBis[2]),
+          _statio(3, breite, richtung: vonBis[3]),
+          SizedBox(width: breite * 0.6, child: _info('Zug ${spiel.zugNr}')),
+        ]),
+        _comitium(breite),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: breite * 0.6),
+          _statio(1, breite, richtung: vonBis[1]),
+          _statio(0, breite, richtung: vonBis[0]),
+          SizedBox(width: breite * 0.6),
+        ]),
+      ],
+    );
+  }
+
+  /// Liegendes Sechseck (3 Spieler, je 2 Stationes):
+  ///          [4 TL] [5? ]          oben: Plätze 4 und 5 (Gelb für A)
+  ///   [3 L]  ( Comitium  )  [6 R]
+  ///          [2 UL] [1 UR]         unten: Spieler A
+  /// Plätze im Uhrzeigersinn: 1 unten rechts, 2 unten links, 3 links, 4 oben links,
+  /// 5 oben rechts, 6 rechts. Verläufe unten waagerecht (Rot–Weiß, Weiß–Grün).
+  Widget _dreiSpielerForum(double breite) {
+    const waagerecht = (Alignment.centerRight, Alignment.centerLeft);
+    const senkrechtHoch = (Alignment.bottomCenter, Alignment.topCenter);
+    const senkrechtRunter = (Alignment.topCenter, Alignment.bottomCenter);
+    const nachRechts = (Alignment.centerLeft, Alignment.centerRight);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: breite, child: _info('Beutel: ${spiel.beutel.length}')),
+          _statio(3, breite, richtung: nachRechts),
+          _statio(4, breite, richtung: nachRechts),
+          SizedBox(width: breite, child: _info('Zug ${spiel.zugNr}')),
+        ]),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          _statio(2, breite, richtung: senkrechtHoch),
+          _comitium(2 * breite + 8),
+          _statio(5, breite, richtung: senkrechtRunter),
+        ]),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: breite + 8),
+          _statio(1, breite, richtung: waagerecht),
+          _statio(0, breite, richtung: waagerecht),
+          SizedBox(width: breite + 8),
+        ]),
+      ],
+    );
+  }
+
+  /// Fünfeck: unten 1, links 2, oben 3 und 4 (beide Gelb), rechts 5.
+  Widget _fuenfSpielerForum(double breite) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(width: breite, child: _info('Beutel: ${spiel.beutel.length}')),
+            _statio(2, breite),
+            _statio(3, breite),
+            SizedBox(width: breite, child: _info('Zug ${spiel.zugNr}')),
+          ]),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            _statio(1, breite),
+            _comitium(2 * breite + 8),
+            _statio(4, breite),
+          ]),
+          _statio(0, breite),
+        ],
+      );
+
+  /// Stehendes Sechseck: unten 1, links 2 (unten) und 3 (oben), oben 4,
+  /// rechts 5 (oben) und 6 (unten); Comitium hochkant.
+  Widget _sechsSpielerForum(double breite) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(width: breite, child: _info('Beutel: ${spiel.beutel.length}')),
+            _statio(3, breite),
+            SizedBox(width: breite, child: _info('Zug ${spiel.zugNr}')),
+          ]),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Column(mainAxisSize: MainAxisSize.min, children: [_statio(2, breite), _statio(1, breite)]),
+            _comitium(breite, hoch: true),
+            Column(mainAxisSize: MainAxisSize.min, children: [_statio(4, breite), _statio(5, breite)]),
+          ]),
+          _statio(0, breite),
+        ],
+      );
+
   Widget _info(String t) =>
       Center(child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)));
 
@@ -77,7 +193,7 @@ class ForumAnsicht extends StatelessWidget {
     );
   }
 
-  Widget _statio(int s, double breite) {
+  Widget _statio(int s, double breite, {(Alignment, Alignment)? richtung}) {
     final gesperrt = spiel.rostra == s;
     final farben = spiel.farbenVon(s);
     final solo = spiel.eigenePlaetze(spiel.amZug).contains(s);
@@ -96,12 +212,13 @@ class ForumAnsicht extends StatelessWidget {
     if (toene.isEmpty) toene.add(Colors.grey.shade200);
     if (toene.length == 1) toene.add(toene.first);
     // Richtung zur nächsten Statio im Uhrzeigersinn (unten → links → oben → rechts).
-    final (von, bis) = switch (s) {
-      0 => (Alignment.centerRight, Alignment.centerLeft),
-      1 => (Alignment.bottomCenter, Alignment.topCenter),
-      2 => (Alignment.centerLeft, Alignment.centerRight),
-      _ => (Alignment.topCenter, Alignment.bottomCenter),
-    };
+    final (von, bis) = richtung ??
+        switch (s) {
+          0 => (Alignment.centerRight, Alignment.centerLeft),
+          1 => (Alignment.bottomCenter, Alignment.topCenter),
+          2 => (Alignment.centerLeft, Alignment.centerRight),
+          _ => (Alignment.topCenter, Alignment.bottomCenter),
+        };
     final zeigeWuerfel = !gesperrt || spiel.schalter.rostraWuerfelSichtbar;
     final anzahl = gesperrt && spiel.schalter.rostraAnzahlSichtbar
         ? ' (${spiel.statio[s].length} Würfel)'
@@ -126,8 +243,11 @@ class ForumAnsicht extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Text('Statio ${s + 1}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            const Spacer(),
+            Expanded(
+              child: Text(spiel.solo ? 'Statio ${s + 1}' : 'Statio ${s + 1} · ${spiel.basisKennung(s)}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
             if (!spiel.solo && !spiel.plaetze[s])
               const Text('leer', style: TextStyle(fontSize: 11, color: Colors.black54)),
             if (botPlaetze.contains(s))
@@ -135,11 +255,15 @@ class ForumAnsicht extends StatelessWidget {
             if (solo && !botPlaetze.contains(s)) const Icon(Icons.person, size: 18, color: auswahl),
           ]),
           Row(children: [
-            Text(
+            Flexible(
+              child: Text(
                 spiel.mitZielmarkern
                     ? 'Basis ${s + 1} · Ziel: '
-                    : 'Basis ${s + 1}: ${spiel.figurenInBasis(s)}/${Spiel.basisGroesse}',
-                style: const TextStyle(fontSize: 11)),
+                    : 'Basis ${s + 1}: ${spiel.figurenInBasis(s)}/${spiel.basisGroesseVon(s)}',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
             if (spiel.mitZielmarkern && spiel.zielmarker[s].isEmpty)
               const Text('–', style: TextStyle(fontSize: 11)),
             for (final schwarz in spiel.zielmarker[s])
@@ -157,7 +281,7 @@ class ForumAnsicht extends StatelessWidget {
             Text('ROSTRA – gesperrt$anzahl',
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black87))
           else
-            Row(children: [
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
               const Text('nimm: ', style: TextStyle(fontSize: 11)),
               for (final farbe in farben) ...[
                 Container(
@@ -184,9 +308,9 @@ class ForumAnsicht extends StatelessWidget {
     );
   }
 
-  Widget _comitium(double breite) => Container(
+  Widget _comitium(double breite, {bool hoch = false}) => Container(
         width: breite,
-        constraints: const BoxConstraints(minHeight: 150),
+        constraints: BoxConstraints(minHeight: hoch ? 2 * 150 + 8 : 150),
         margin: const EdgeInsets.all(4),
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(

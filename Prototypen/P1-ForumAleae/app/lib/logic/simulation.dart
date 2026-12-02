@@ -13,9 +13,10 @@ import 'statistik.dart';
 /// Sitzordnung für die Simulation: Zahl der Stationes und Spieler je Platz (−1 = leer).
 /// Gleiche Nummer = derselbe Spieler (mehrere Stationes, E-132).
 class Aufstellung {
-  const Aufstellung(this.name, this.besitzer);
+  const Aufstellung(this.name, this.besitzer, [this.anordnung = Anordnung.vier]);
   final String name;
   final List<int> besitzer;
+  final Anordnung anordnung;
 
   int get stationes => besitzer.length;
 
@@ -31,13 +32,12 @@ class Aufstellung {
       ].join('+');
 
   static const List<Aufstellung> alle = [
-    Aufstellung('4 Spieler', [0, 1, 2, 3]),
-    Aufstellung('2 Spieler, je 2 Stationes (E-132)', [0, 0, 2, 2]),
-    Aufstellung('3 Spieler, 4 Stationes, 1 Platz leer', [0, 1, 2, -1]),
-    Aufstellung('3 Spieler, 6 Stationes, je 2 (BL-076)', [0, 0, 2, 2, 4, 4]),
-    Aufstellung('3 Spieler, 6 Stationes, 3 Plätze leer', [0, -1, 2, -1, 4, -1]),
-    Aufstellung('5 Spieler, 5 Stationes', [0, 1, 2, 3, 4]),
-    Aufstellung('6 Spieler, 6 Stationes', [0, 1, 2, 3, 4, 5]),
+    Aufstellung('2 Spieler, je 2 Stationes', [0, 0, 2, 2], Anordnung.zwei),
+    Aufstellung('3 Spieler, je 2 von 6 Stationes', [0, 0, 2, 2, 4, 4], Anordnung.dreiSechs),
+    Aufstellung('4 Spieler', [0, 1, 2, 3], Anordnung.vier),
+    Aufstellung('5 Spieler', [0, 1, 2, 3, 4], Anordnung.fuenf),
+    Aufstellung('6 Spieler', [0, 1, 2, 3, 4, 5], Anordnung.sechs),
+    Aufstellung('Vergleich: 3 Spieler, 4 Stationes, 1 Platz leer', [0, 1, 2, -1], Anordnung.vier),
   ];
 }
 
@@ -166,6 +166,7 @@ Future<SimErgebnis> simuliere({
   final a = aufstellung ??
       Aufstellung('frei', [for (var i = 0; i < plaetze.length; i++) plaetze[i] != null ? i : -1]);
   final n = a.stationes;
+  assert(n == a.anordnung.stationes);
   final profil = [for (var i = 0; i < n; i++) a.besitzer[i] < 0 ? null : plaetze[a.besitzer[i]]];
   final erg = SimErgebnis(n);
   final aktiv = a.spieler;
@@ -175,8 +176,10 @@ Future<SimErgebnis> simuliere({
     final Plan plan;
     try {
       plan = planWechseln
-          ? PlanGenerator.erzeuge(gen.copyWith(seed: gen.seed + i), schalter.anzahlFiguren, basen: n)
-          : (festerPlan ??= PlanGenerator.erzeuge(gen, schalter.anzahlFiguren, basen: n));
+          ? PlanGenerator.erzeuge(gen.copyWith(seed: gen.seed + i), schalter.anzahlFiguren,
+              anordnung: a.anordnung)
+          : (festerPlan ??=
+              PlanGenerator.erzeuge(gen, schalter.anzahlFiguren, anordnung: a.anordnung));
     } on StateError {
       continue;
     }

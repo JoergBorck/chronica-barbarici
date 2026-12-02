@@ -16,7 +16,11 @@ class PlanAnsicht extends StatelessWidget {
     required this.zielfelder,
     required this.onFeld,
     this.beweglich = const {},
+    this.menschBasen = const {},
   });
+
+  /// Basen menschlicher Spieler: kräftiger Rand, damit man sieht, wo man hin muss.
+  final Set<int> menschBasen;
 
   final Spiel spiel;
   final double zelle;
@@ -66,6 +70,7 @@ class PlanAnsicht extends StatelessWidget {
       FeldArt.mauer => [mauer],
       FeldArt.fluss => [fluss],
       FeldArt.violett => [violett],
+      FeldArt.normal when f.basis != null && f.farben.isNotEmpty => [farbeVon(f.farben.first)],
       FeldArt.normal when f.basis != null => [
           spiel.schalter.basisZielfarbe ? farbeVon(Spiel.basisFarbe(f.basis!)) : Colors.black54
         ],
@@ -74,6 +79,10 @@ class PlanAnsicht extends StatelessWidget {
     final innen = switch (f.art) {
       FeldArt.mauer => mauer,
       FeldArt.fluss => fluss,
+      // Ab 5 Basen reichen die vier Würfelfarben nicht: einheitlich sandfarben, Kennung im Feld.
+      _ when f.basis != null && f.farben.isNotEmpty =>
+        Color.alphaBlend(farbeVon(f.farben.first).withValues(alpha: 0.35), const Color(0xFFE6CFA3)),
+      _ when f.basis != null && spiel.stationes > 4 => const Color(0xFFE6CFA3),
       _ when f.basis != null => farbeVon(Spiel.basisFarbe(f.basis!)).withValues(alpha: 0.35),
       _ when f.start => Colors.grey.shade400,
       _ => Colors.grey.shade300,
@@ -84,7 +93,8 @@ class PlanAnsicht extends StatelessWidget {
     final figurGewaehlt = fig != null && fig == figur;
 
     // Mehrere Farben: Seiten reihum (oben, rechts, unten, links).
-    final rand = f.betretbar ? 4.5 : 0.0;
+    final mensch = f.basis != null && menschBasen.contains(f.basis);
+    final rand = f.betretbar ? (mensch ? 7.0 : 4.5) : 0.0;
     BorderSide seite(int i) => BorderSide(color: rahmen[i % rahmen.length], width: rand);
     final rahmenRand = f.betretbar
         ? Border(top: seite(0), right: seite(1), bottom: seite(2), left: seite(3))
@@ -103,6 +113,19 @@ class PlanAnsicht extends StatelessWidget {
                 fontWeight: FontWeight.w900,
                 color: Colors.black87,
                 fontFamily: 'serif',
+              ),
+            ),
+          ),
+        if (f.basis != null)
+          Positioned(
+            left: 3,
+            top: 1,
+            child: Text(
+              spiel.basisKennung(f.basis!),
+              style: TextStyle(
+                fontSize: zelle * 0.3,
+                fontWeight: FontWeight.w900,
+                color: Colors.brown.shade800,
               ),
             ),
           ),
@@ -154,8 +177,8 @@ class PlanAnsicht extends StatelessWidget {
         margin: const EdgeInsets.all(0.5),
         decoration: BoxDecoration(
           border: Border.all(
-            color: gewaehlt ? auswahl : (istZiel ? markierung : Colors.black12),
-            width: gewaehlt || istZiel ? 3 : 0.5,
+            color: gewaehlt ? auswahl : (istZiel ? markierung : (mensch ? auswahl : Colors.black12)),
+            width: gewaehlt || istZiel || mensch ? 3 : 0.5,
           ),
         ),
         child: Container(

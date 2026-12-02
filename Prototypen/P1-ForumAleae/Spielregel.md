@@ -20,6 +20,7 @@ Bringt die Figuren in eure eigene **Basis**. Gezogen wird mit Würfeln aus dem *
 ## Der Spielplan
 
 - 12 × 12 Felder. In jeder Ecke eine **Basis** aus 3 Feldern, in der Mitte 4 **Startfelder**.
+- **5 und 6 Spieler (Autor, 01.12.):** Der Spieler unten hat eine **Farbbasis** auf E12–H12: 4 Felder in einer Reihe, je eines Rot, Weiß, Gelb, Grün (von links). Jedes Feld betritt man nur mit seiner Farbe; voll ist sie erst mit 4 Figuren. Bei 6 Spielern hat der Spieler oben eine zweite Farbbasis auf E1–H1 (gedreht: Grün, Gelb, Weiß, Rot). Die übrigen Basen liegen in den Ecken. Die App hebt die Basen menschlicher Spieler orange hervor.
 - Jedes Feld hat eine **Rahmenfarbe**. Sie bestimmt, mit welcher Würfelfarbe man **auf** das Feld ziehen darf:
   - **Weiß, Rot, Gelb, Grün:** nur mit einem Würfel dieser Farbe
   - **mehrere Farben:** mit jeder dieser Farben
@@ -75,7 +76,9 @@ Weitere Symbole für spätere Pläne (Mindmap): Rostra auf die eigene Statio / i
 
 - **4 Spieler:** wie beschrieben.
 - **2 Spieler (E-132):** Jeder spielt zwei benachbarte Plätze (A: 1+2, B: 3+4) und hat von beiden gleichzeitig Zugriff: Die Farbregel gilt für jeden seiner Plätze (A nimmt Weiß von 1 und 2, Rot von 2 und 3, Gelb von 3 und 4, Grün von 4 und 1). Gezogen wird im Wechsel A, B, A, B. Beide Basen gehören ihm; es gewinnt, wer zuerst **eine** seiner Basen voll hat – man kann sich auf eine Basis konzentrieren oder beide offenhalten.
-- **3 Spieler:** offen (BL-076). Mit einem leeren Platz sortieren sich die Würfel fest (Befund B3); Chronica sieht 6 Stationes vor, dafür fehlt noch die Farbregel.
+- **3 Spieler (E-133):** 6 Stationes, jeder spielt zwei benachbarte (wie zu zweit). Aus Sicht des Spielers unten: unten die eigenen (Rot–Weiß, Weiß–Grün), links Rot, rechts Grün, oben zweimal Gelb.
+- **5 Spieler (E-133):** 5 Stationes: unten Weiß, links Rot, rechts Grün, oben zwei Stationes, beide Gelb.
+- **6 Spieler (E-133):** 6 Stationes: unten Weiß, links unten Rot, rechts unten Grün, oben Gelb; links oben und rechts oben farblos (noch offen, BL-076).
 - **Solo:**
   - Der **Solo-Marker** beginnt mit der Rostra auf der Statio vor dir. Du spielst immer so, als säßest du am Solo-Marker; nach jedem Zug rückt er eine Statio im Uhrzeigersinn weiter.
   - Auf jede Basis kommen 2 Zielmarker (einer in der Basisfarbe, einer schwarz = beliebig). Ziel: genau so viele Figuren auf jeder Basis wie Zielmarker.

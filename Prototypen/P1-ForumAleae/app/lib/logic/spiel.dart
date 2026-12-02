@@ -117,7 +117,10 @@ class Spiel {
   static final int basisGroesse = Plan.basis0.length;
 
   int figurenInBasis(int b) => figuren.where((p) => basisVon(p) == b).length;
-  bool basisVoll(int b) => figurenInBasis(b) >= basisGroesse;
+  /// Figuren, mit denen Basis [b] voll ist: alle Felder – 3, bei Farbbasen 4
+  /// (Autor, 01.12., nach Simulation B9: mit 3 von 4 war die Farbbasis zu stark).
+  int basisGroesseVon(int b) => plan.basisFelderVon(b).length;
+  bool basisVoll(int b) => figurenInBasis(b) >= basisGroesseVon(b);
 
   void _aufbau() {
     if (!plaetze[amZug]) amZug = naechster(amZug);
@@ -167,10 +170,31 @@ class Spiel {
         Farbe.gruen => (sitz + n - 1) % n,
       };
 
-  int _statioFuer(Farbe f, int sitz) => statioFuer(f, sitz, stationes);
+  /// Darf der Spieler an Platz [sitz] einen Würfel der Farbe [f] von Statio [statio] nehmen?
+  /// Abstand d = Statio − Platz (im Uhrzeigersinn): Weiß d = 0, Rot d = 1 (links), Grün d = n − 1
+  /// (rechts), Gelb gegenüber: bei 4 d = 2, bei 6 d = 3, bei 5 beide oberen (d = 2 und 3).
+  /// Bei 6 Spielern sind d = 2 und 4 farblos (Autor 02.12., noch offen).
+  static bool darfNehmen(Farbe f, int sitz, int statio, int n) {
+    final d = (statio - sitz + n) % n;
+    return switch (f) {
+      Farbe.weiss => d == 0,
+      Farbe.rot => d == 1,
+      Farbe.gruen => d == n - 1,
+      Farbe.gelb => n == 5 ? (d == 2 || d == 3) : d == n ~/ 2,
+    };
+  }
+
+  bool _darf(Farbe f, int sitz, int statio) => darfNehmen(f, sitz, statio, stationes);
 
   /// Farbe einer Basis (für Zielmarker und den Schalter „nur Zielfarbe“).
   static Farbe basisFarbe(int b) => Farbe.values[b % 4];
+
+  /// Kennung der Basis auf dem Plan: Solo die Nummer, sonst der Buchstabe ihres Spielers.
+  String basisKennung(int b) {
+    if (solo) return '${b + 1}';
+    final a = plan.anordnung;
+    return String.fromCharCode(65 + a.spieler.indexOf(a.besitzer[b]));
+  }
 
   /// Würfel, die der Spieler am Solo-Marker nach der Farbregel nehmen darf.
   /// Bei 2 Spielern (E-132) gilt die Farbregel von beiden Plätzen des Spielers gleichzeitig.
@@ -180,7 +204,7 @@ class Spiel {
       for (var s = 0; s < stationes; s++)
         if (s != rostra)
           for (final w in statio[s])
-            if (eigene.any((p) => _statioFuer(w.farbe, p) == s)) Option(AusStatio(s), w),
+            if (eigene.any((p) => _darf(w.farbe, p, s))) Option(AusStatio(s), w),
     ];
   }
 
@@ -195,7 +219,7 @@ class Spiel {
   /// Farben, die der Spieler am Zug von Statio [s] nehmen darf.
   List<Farbe> farbenVon(int s) => [
         for (final f in Farbe.values)
-          if (eigenePlaetze(amZug).any((p) => _statioFuer(f, p) == s)) f,
+          if (eigenePlaetze(amZug).any((p) => _darf(f, p, s))) f,
       ];
 
   bool get notregelNoetig =>
@@ -214,6 +238,8 @@ class Spiel {
 
   bool farbePasst(Pos ziel, Farbe f) {
     final feld = plan.at(ziel);
+    // Farbbasis: jedes Feld nur mit seiner Farbe.
+    if (feld.basis != null && feld.farben.isNotEmpty) return feld.farben.contains(f);
     if (feld.basis != null) return !schalter.basisZielfarbe || f == basisFarbe(feld.basis!);
     if (feld.art == FeldArt.violett) return true;
     return feld.farben.contains(f);
@@ -264,7 +290,7 @@ class Spiel {
     for (var s = 0; s < stationes; s++) {
       if (s == r) continue;
       for (final w in statio[s]) {
-        if (w.id != ohneId && eigene.any((p) => _statioFuer(w.farbe, p) == s)) n++;
+        if (w.id != ohneId && eigene.any((p) => _darf(w.farbe, p, s))) n++;
       }
     }
     return n;
