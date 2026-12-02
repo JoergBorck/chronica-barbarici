@@ -14,6 +14,7 @@ import 'ui/bot_dialog.dart';
 import 'ui/forum_ansicht.dart';
 import 'ui/hilfe.dart';
 import 'ui/plan_ansicht.dart';
+import 'ui/skaliert.dart';
 
 void main() => runApp(const App());
 
@@ -52,6 +53,11 @@ class _SpielSeiteState extends State<SpielSeite> {
   bool rostraNot = false;
   final List<BotProfil> profile = BotProfil.vorgaben();
   int botPauseMs = 700;
+
+  /// Größe der Anzeige (Regler in der Leiste), 50–150 %.
+  double skala = 1.0;
+  void _skalieren(double d) =>
+      setState(() => skala = ((skala + d) * 10).round().clamp(5, 15) / 10);
   final Random botRng = Random();
   bool botLaeuft = false;
 
@@ -281,6 +287,27 @@ class _SpielSeiteState extends State<SpielSeite> {
       appBar: AppBar(
         title: Text(spiel.solo ? 'Forum Aleae – Solo' : 'Forum Aleae – $spielerText'),
         actions: [
+          IconButton(
+            tooltip: 'Kleiner',
+            onPressed: skala > 0.5 ? () => _skalieren(-0.1) : null,
+            icon: const Icon(Icons.zoom_out),
+          ),
+          Tooltip(
+            message: 'Größe – Klick: 100 %',
+            child: InkWell(
+              onTap: () => setState(() => skala = 1.0),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+                child: Text('${(skala * 100).round()} %'),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Größer',
+            onPressed: skala < 1.5 ? () => _skalieren(0.1) : null,
+            icon: const Icon(Icons.zoom_in),
+          ),
+          const SizedBox(width: 8),
           TextButton.icon(
             onPressed: () => zeigeHilfe(context),
             icon: const Icon(Icons.help_outline),
@@ -304,66 +331,69 @@ class _SpielSeiteState extends State<SpielSeite> {
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(12),
+      body: Skaliert(
+        skala: skala,
         child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  PlanAnsicht(
-                    spiel: spiel,
-                    zelle: 44,
-                    figur: figur,
-                    ziel: ziel,
-                    zielfelder: zielfelder,
-                    onFeld: _onFeld,
-                    beweglich: beweglich,
-                    menschBasen: spiel.solo ? const {} : {
-                      for (var b = 0; b < spiel.stationes; b++)
-                        if (typAm(b) < 0) b,
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _legende(),
-                ],
-              ),
-              const SizedBox(width: 20),
-              SizedBox(
-                // Sechseck (3 Spieler) und Fünfeck sind vier Stationes breit.
-                width: switch (spiel.plan.anordnung) {
-                  Anordnung.dreiSechs || Anordnung.fuenf => 660,
-                  _ => 500,
-                },
-                child: Column(
+          padding: const EdgeInsets.all(12),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _steuerung(),
-                    const SizedBox(height: 8),
-                    ForumAnsicht(
+                    PlanAnsicht(
                       spiel: spiel,
-                      waehlbar: waehlbar,
-                      auswahlAktiv: waehlbar.isNotEmpty,
-                      onWuerfel: _onWuerfel,
-                      rostraWahl: rostraOffen != null || rostraNot,
-                      onStatio: _onStatio,
-                      verfuegbar: verfuegbar,
-                      botPlaetze: {
-                        for (var i = 0; i < spiel.stationes; i++)
-                          if (typAm(i) >= 0) i,
+                      zelle: 44,
+                      figur: figur,
+                      ziel: ziel,
+                      zielfelder: zielfelder,
+                      onFeld: _onFeld,
+                      beweglich: beweglich,
+                      menschBasen: spiel.solo ? const {} : {
+                        for (var b = 0; b < spiel.stationes; b++)
+                          if (typAm(b) < 0) b,
                       },
                     ),
-                    const SizedBox(height: 12),
-                    _zaehler(),
-                    const SizedBox(height: 12),
-                    _log(),
+                    const SizedBox(height: 8),
+                    _legende(),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(width: 20),
+                SizedBox(
+                  // Sechseck (3 Spieler) und Fünfeck sind vier Stationes breit.
+                  width: switch (spiel.plan.anordnung) {
+                    Anordnung.dreiSechs || Anordnung.fuenf => 660,
+                    _ => 500,
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _steuerung(),
+                      const SizedBox(height: 8),
+                      ForumAnsicht(
+                        spiel: spiel,
+                        waehlbar: waehlbar,
+                        auswahlAktiv: waehlbar.isNotEmpty,
+                        onWuerfel: _onWuerfel,
+                        rostraWahl: rostraOffen != null || rostraNot,
+                        onStatio: _onStatio,
+                        verfuegbar: verfuegbar,
+                        botPlaetze: {
+                          for (var i = 0; i < spiel.stationes; i++)
+                            if (typAm(i) >= 0) i,
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _zaehler(),
+                      const SizedBox(height: 12),
+                      _log(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
