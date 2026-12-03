@@ -186,6 +186,11 @@ class Spiel {
 
   bool _darf(Farbe f, int sitz, int statio) => darfNehmen(f, sitz, statio, stationes);
 
+  /// Darf der Spieler an [sitz] – mit allen seinen Plätzen (E-132) – einen Würfel der Farbe [f]
+  /// von Statio [statio] nehmen, sobald die Rostra nicht mehr darauf steht? (Bewertung für Bots)
+  bool darfVonStatio(int sitz, Farbe f, int statio) =>
+      eigenePlaetze(sitz).any((p) => _darf(f, p, statio));
+
   /// Farbe einer Basis (für Zielmarker und den Schalter „nur Zielfarbe“).
   static Farbe basisFarbe(int b) => Farbe.values[b % 4];
 

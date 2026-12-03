@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:p1_wuerfelkreis/logic/bot.dart';
 import 'package:p1_wuerfelkreis/logic/einstellungen.dart';
@@ -256,6 +258,43 @@ void main() {
       expect(s.rostraVersetzenMoeglich, isFalse);
       s.notregel();
       expect(s.statistik.notregel, 1);
+    });
+
+    test('Zurück eigen/Gegner: Comitium-Würfel, den man unter der Rostra wieder nehmen darf', () {
+      Spiel aufbau(List<Wuerfel> comitium) {
+        final plan = leererPlan();
+        plan.felder[7][5] = Feld(farben: Farbe.values.toSet(), symbol: Symbol.comitium);
+        final s = Spiel(plan: plan, plaetze: const [true, true, true, true]);
+        for (final l in s.statio) {
+          l.clear();
+        }
+        s.comitium
+          ..clear()
+          ..addAll(comitium);
+        return s;
+      }
+
+      int gewaehlt(Spiel s, BotProfil p) => (Bot.waehle(s, p, Random(1)) as HZug).zug.wuerfelId;
+      BotProfil profil({double eigen = 0, double gegner = 0}) => BotProfil(
+          name: 'T',
+          naehe: 0,
+          wuerfelEigen: 0,
+          zurueckEigen: eigen,
+          zurueckGegner: gegner,
+          zufall: 0);
+
+      // Rostra auf Statio 0 (vor Spieler 0): dort darf er später Weiß nehmen.
+      var s = aufbau([Wuerfel(1, Farbe.rot, Seite.i), Wuerfel(2, Farbe.weiss, Seite.i)]);
+      expect(s.rostra, 0);
+      expect(s.darfVonStatio(0, Farbe.weiss, 0), isTrue);
+      expect(gewaehlt(s, profil()), 1);
+      expect(gewaehlt(s, profil(eigen: 5)), 2);
+
+      // Der nächste Spieler (1) darf von Statio 0 Grün nehmen (rechts von ihm).
+      s = aufbau([Wuerfel(1, Farbe.gruen, Seite.i), Wuerfel(2, Farbe.rot, Seite.i)]);
+      expect(s.naechster(0), 1);
+      expect(gewaehlt(s, profil()), 1);
+      expect(gewaehlt(s, profil(gegner: 5)), 2);
     });
 
     test('Leer B: Nachbarfeld, auch Mauer und Fluss, Farbe egal', () {

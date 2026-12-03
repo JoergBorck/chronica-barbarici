@@ -207,7 +207,7 @@ class PlanGenerator {
     for (var b = 0; b < basen.length; b++) {
       for (final p in basen[b]) {
         final f = Plan.farbbasisFarbe(p);
-        felder[p.r][p.c] = Feld(basis: b, farben: {if (f != null) f});
+        felder[p.r][p.c] = Feld(basis: b, farben: {?f});
       }
     }
     for (final p in Plan.startFelder(anzahlFiguren)) {

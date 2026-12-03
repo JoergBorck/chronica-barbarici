@@ -144,7 +144,7 @@ class SimErgebnis {
       '| Nachschub | ${f1(nachschub / n)} Figuren je Partie |',
       '',
       'Profile:',
-      for (final p in {for (final p in plaetze) if (p != null) p}) '- ${p.beschreibung()}',
+      for (final p in {for (final p in plaetze) ?p}) '- ${p.beschreibung()}',
     ];
     return zeilen.join('\n');
   }

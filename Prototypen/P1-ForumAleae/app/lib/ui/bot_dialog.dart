@@ -78,6 +78,8 @@ class _BotDialogState extends State<BotDialog> {
           _zahl('Gegner fern', p.gegnerFern, (v) => p.gegnerFern = v, breite: 85),
           _zahl('Würfel eigen', p.wuerfelEigen, (v) => p.wuerfelEigen = v, breite: 85),
           _zahl('Würfel Gegner', p.wuerfelGegner, (v) => p.wuerfelGegner = v, breite: 95),
+          _zahl('Zurück eigen', p.zurueckEigen, (v) => p.zurueckEigen = v, breite: 85),
+          _zahl('Zurück Gegner', p.zurueckGegner, (v) => p.zurueckGegner = v, breite: 95),
           _zahl('Zufall', p.zufall, (v) => p.zufall = v),
           IconButton(
             tooltip: 'Profil löschen',
@@ -134,7 +136,7 @@ class _BotDialogState extends State<BotDialog> {
     return AlertDialog(
       title: const Text('Bots'),
       content: SizedBox(
-        width: 900,
+        width: 1000,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +146,9 @@ class _BotDialogState extends State<BotDialog> {
                 'Bewertung je Handlung (ohne Vorausschau): Basis = Figur kommt in die eigene Basis · '
                 'Nähe = je Zug näher an der eigenen Basis · Gegner fern = je Zug weiter weg von der '
                 'nächsten fremden Basis (defensiv) · Würfel eigen/Gegner = danach nach Farbregel '
-                'erreichbare Würfel für mich bzw. den nächsten Spieler · Zufall = Streuung.',
+                'erreichbare Würfel für mich bzw. den nächsten Spieler · Zurück eigen/Gegner = der genommene '
+                'Würfel landet unter der Rostra; darf ich bzw. der nächste Spieler ihn dort später nehmen? · '
+                'Zufall = Streuung.',
                 style: TextStyle(fontSize: 12, color: Colors.black54),
               ),
               for (var i = 0; i < widget.profile.length; i++) _profilZeile(i),

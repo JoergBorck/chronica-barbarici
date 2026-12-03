@@ -18,6 +18,8 @@ class BotProfil {
     this.gegnerFern = 0,
     this.wuerfelEigen = 1,
     this.wuerfelGegner = 0,
+    this.zurueckEigen = 0,
+    this.zurueckGegner = 0,
     this.zufall = 1,
   });
 
@@ -38,6 +40,13 @@ class BotProfil {
   /// je Würfel, den der nächste Spieler danach erreichen kann (abgezogen).
   double wuerfelGegner;
 
+  /// Bonus, wenn ich den genommenen Würfel später wieder nehmen dürfte: Er landet unter der
+  /// Rostra, behält seine Farbe und wird frei, sobald die Rostra weiterzieht (Idee Autor 03.12.).
+  double zurueckEigen;
+
+  /// Abzug, wenn der nächste Spieler den genommenen Würfel später nehmen dürfte.
+  double zurueckGegner;
+
   /// Zufallsanteil gegen immer gleiche Entscheidungen.
   double zufall;
 
@@ -48,6 +57,8 @@ class BotProfil {
         gegnerFern: gegnerFern,
         wuerfelEigen: wuerfelEigen,
         wuerfelGegner: wuerfelGegner,
+        zurueckEigen: zurueckEigen,
+        zurueckGegner: zurueckGegner,
         zufall: zufall,
       );
 
@@ -58,7 +69,8 @@ class BotProfil {
       ];
 
   String beschreibung() => '$name (Basis $basis, Nähe $naehe, Gegner fern $gegnerFern, '
-      'Würfel eigen $wuerfelEigen, Würfel Gegner $wuerfelGegner, Zufall $zufall)';
+      'Würfel eigen $wuerfelEigen, Würfel Gegner $wuerfelGegner, '
+      'Zurück eigen $zurueckEigen, Zurück Gegner $zurueckGegner, Zufall $zufall)';
 }
 
 /// Eine bewertete Handlung.
@@ -173,12 +185,18 @@ class Bot {
     int bedrohung(Pos pos) =>
         gegner.isEmpty ? _maxAbstand : gegner.map((g) => distB(g, pos)).reduce(min);
 
-    double wuerfelWert(int ohneId, int rostraBei) =>
-        p.wuerfelEigen * s.erreichbarAnzahl(ich, ohneId: ohneId, rostraBei: rostraBei) -
+    double zurueck(int? sitz, Farbe farbe, int rostraBei) =>
+        sitz != null && s.darfVonStatio(sitz, farbe, rostraBei) ? 1 : 0;
+
+    /// Der genommene Würfel landet auf der Statio unter der Rostra ([rostraBei]).
+    double wuerfelWert(Wuerfel w, int rostraBei) =>
+        p.wuerfelEigen * s.erreichbarAnzahl(ich, ohneId: w.id, rostraBei: rostraBei) -
         (naechster == null
             ? 0
             : p.wuerfelGegner *
-                s.erreichbarAnzahl(naechster, ohneId: ohneId, rostraBei: rostraBei));
+                s.erreichbarAnzahl(naechster, ohneId: w.id, rostraBei: rostraBei)) +
+        p.zurueckEigen * zurueck(ich, w.farbe, rostraBei) -
+        p.zurueckGegner * zurueck(naechster, w.farbe, rostraBei);
 
     Handlung? beste;
     var besterWert = double.negativeInfinity;
@@ -211,17 +229,17 @@ class Bot {
           if (s.loestRostraAus(ziel)) {
             for (var r = 0; r < s.stationes; r++) {
               pruefe(HZug(Zug(f, ziel, o.quelle, o.wuerfel.id, rostraZiel: r)),
-                  figurWert + folgeWert + wuerfelWert(o.wuerfel.id, r));
+                  figurWert + folgeWert + wuerfelWert(o.wuerfel, r));
             }
           } else {
             pruefe(HZug(Zug(f, ziel, o.quelle, o.wuerfel.id)),
-                figurWert + folgeWert + wuerfelWert(o.wuerfel.id, s.rostra));
+                figurWert + folgeWert + wuerfelWert(o.wuerfel, s.rostra));
           }
         }
       }
     }
     for (final o in s.abwurfOptionen()) {
-      pruefe(HAbwurf(o.quelle, o.wuerfel.id), wuerfelWert(o.wuerfel.id, s.rostra));
+      pruefe(HAbwurf(o.quelle, o.wuerfel.id), wuerfelWert(o.wuerfel, s.rostra));
     }
     return beste;
   }
