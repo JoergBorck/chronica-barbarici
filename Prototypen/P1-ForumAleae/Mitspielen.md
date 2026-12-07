@@ -7,7 +7,7 @@
 ## So geht's
 
 1. **„Neues Spiel“**: Solo, oder Mehrspieler mit 2–4 Plätzen. Jeder Platz kann ein Mensch oder ein Bot sein. Zu zweit spielt jeder zwei Plätze. Mehrere Menschen spielen abwechselnd am selben Gerät.
-2. **„Regel“**: die Kurzregel. Blaue Markierungen zeigen, welche Figuren ziehen können und welche Würfel verfügbar sind.
+2. **„Regel“**: die Kurzregel. Blaue Markierungen zeigen, welche Figuren ziehen können, welche Würfel verfügbar sind und wohin die gewählte Figur ziehen darf; jede der drei lässt sich unter „Neues Spiel“ → Schalter abschalten.
 3. Nach der Partie: **„Protokoll“** öffnen, **kopieren**, deine Eindrücke ergänzen und an Jörg schicken (oder als [Issue](https://github.com/JoergBorck/chronica-barbarici/issues) anlegen).
 
 ## Worauf es beim Testen ankommt

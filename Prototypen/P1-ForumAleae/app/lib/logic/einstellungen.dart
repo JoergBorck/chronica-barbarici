@@ -13,6 +13,7 @@ class Schalter {
     this.figurNummern = false,
     this.figurenMarkieren = true,
     this.wuerfelMarkieren = true,
+    this.zielfelderMarkieren = true,
     this.notregelRostra = true,
     this.leerFolgezuege = false,
     this.leerNachbarfeld = true,
@@ -48,6 +49,9 @@ class Schalter {
   /// Verfügbare Würfel (Farbregel) blau umranden.
   final bool wuerfelMarkieren;
 
+  /// Erlaubte Zielfelder der gewählten Figur blau markieren.
+  final bool zielfelderMarkieren;
+
   /// E-131: Kein Würfel nehmbar → erst die Rostra auf eine beliebige Statio versetzen.
   final bool notregelRostra;
 
@@ -70,6 +74,7 @@ class Schalter {
     bool? figurNummern,
     bool? figurenMarkieren,
     bool? wuerfelMarkieren,
+    bool? zielfelderMarkieren,
     bool? notregelRostra,
     bool? leerFolgezuege,
     bool? leerNachbarfeld,
@@ -85,6 +90,7 @@ class Schalter {
         figurNummern: figurNummern ?? this.figurNummern,
         figurenMarkieren: figurenMarkieren ?? this.figurenMarkieren,
         wuerfelMarkieren: wuerfelMarkieren ?? this.wuerfelMarkieren,
+        zielfelderMarkieren: zielfelderMarkieren ?? this.zielfelderMarkieren,
         notregelRostra: notregelRostra ?? this.notregelRostra,
         leerFolgezuege: leerFolgezuege ?? this.leerFolgezuege,
         leerNachbarfeld: leerNachbarfeld ?? this.leerNachbarfeld,

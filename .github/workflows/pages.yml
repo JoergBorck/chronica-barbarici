@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   build:
+    # Nur im öffentlichen Repo; im privaten Arbeits-Repo ist Pages nicht eingeschaltet.
+    if: github.repository == 'JoergBorck/chronica-barbarici'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

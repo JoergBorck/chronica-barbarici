@@ -7,7 +7,7 @@ Bring Figuren in deine Basis (3 Felder in einer Ecke). Wer zuerst eine eigene Ba
 
 EIN ZUG
 1. Figur anklicken – blau umrandete Figuren können ziehen.
-2. Zielfeld anklicken – erlaubte Felder sind blau markiert.
+2. Zielfeld anklicken – erlaubte Felder sind blau markiert (abschaltbar unter Neues Spiel → Schalter).
 3. Würfel im Forum anklicken. Gibt es nur eine Wahl, nimmt die App sie selbst.
 Der Würfel wird danach in die Rostra geworfen: neu gewürfelt landet er auf der Statio unter der Rostra – dort ist er gesperrt.
 

@@ -257,7 +257,7 @@ class _SpielSeiteState extends State<SpielSeite> {
     if (spiel.notregelAktiv) return 'Notregel: Figur und Ziel wählen oder den Würfel abwerfen.';
     if (figur == null) return 'Figur wählen.';
     if (ziel == null) {
-      return 'Zielfeld wählen (markiert). Eigenes Feld = leere Seite, löst das Symbol aus.';
+      return 'Zielfeld wählen${schalter.zielfelderMarkieren ? ' (markiert)' : ''}. Eigenes Feld = leere Seite, löst das Symbol aus.';
     }
     final sym = spiel.plan.at(ziel!).symbol;
     return 'Würfel wählen für $ziel'
@@ -268,7 +268,9 @@ class _SpielSeiteState extends State<SpielSeite> {
 
   @override
   Widget build(BuildContext context) {
-    final zielfelder = figur == null || abwurf ? <Pos>{} : spiel.zielfelder(figur!);
+    final zielfelder = figur == null || abwurf || !schalter.zielfelderMarkieren
+        ? <Pos>{}
+        : spiel.zielfelder(figur!);
     final waehlbar = _waehlbar();
     final mensch = !botAmZug && !spiel.beendet;
     final beweglich = schalter.figurenMarkieren && mensch && figur == null
@@ -742,6 +744,11 @@ class _EinstellungenDialogState extends State<_EinstellungenDialog> {
                   title: const Text('Verfügbare Würfel blau umranden'),
                   value: s.wuerfelMarkieren,
                   onChanged: (v) => setState(() => s = s.copyWith(wuerfelMarkieren: v)),
+                ),
+                SwitchListTile(
+                  title: const Text('Erlaubte Zielfelder blau markieren'),
+                  value: s.zielfelderMarkieren,
+                  onChanged: (v) => setState(() => s = s.copyWith(zielfelderMarkieren: v)),
                 ),
                 SwitchListTile(
                   title: const Text('Leer (B): auf ein beliebiges Nachbarfeld, auch Mauer und Fluss'),
